@@ -1,60 +1,60 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
 const BUDGET_RANGES = [
-  { label: "Broke", emoji: "🪙", value: "under $15" },
-  { label: "Casual", emoji: "💸", value: "$15–$40" },
-  { label: "Treat Yo Self", emoji: "🍾", value: "$40–$100" },
-  { label: "No Limit", emoji: "💎", value: "$100+" },
+  { label: "Broke", emoji: "🪙", value: "under 50 SAR", word: "cheap" },
+  { label: "Casual", emoji: "💸", value: "50–150 SAR", word: "affordable" },
+  { label: "Treat Yo Self", emoji: "🍾", value: "150–400 SAR", word: "best" },
+  { label: "No Limit", emoji: "💎", value: "400+ SAR", word: "luxury" },
 ];
 
 const CATEGORIES = [
   { label: "🍽️ Food", vibes: [
-    { label: "🍕 Pizza", query: "pizza restaurant" },
-    { label: "🍣 Sushi", query: "sushi restaurant" },
-    { label: "🍔 Burgers", query: "burger restaurant" },
-    { label: "🌮 Tacos", query: "taco restaurant" },
-    { label: "🍜 Ramen", query: "ramen restaurant" },
+    { label: "🍕 Pizza", query: "pizza" },
+    { label: "🍣 Sushi", query: "sushi" },
+    { label: "🍔 Burgers", query: "burgers" },
+    { label: "🌮 Tacos", query: "tacos" },
+    { label: "🍜 Ramen", query: "ramen" },
     { label: "🥩 Steakhouse", query: "steakhouse" },
-    { label: "🥗 Healthy", query: "healthy food salad bowl" },
+    { label: "🥗 Healthy", query: "healthy food" },
     { label: "🍛 Indian", query: "indian restaurant" },
     { label: "🥙 Lebanese", query: "lebanese restaurant" },
     { label: "🍝 Italian", query: "italian restaurant" },
-    { label: "🥐 Breakfast", query: "breakfast brunch cafe" },
+    { label: "🥐 Breakfast", query: "breakfast" },
   ]},
   { label: "☕ Drinks", vibes: [
-    { label: "☕ Coffee", query: "coffee shop cafe" },
-    { label: "🧃 Juice Bar", query: "juice bar smoothies" },
-    { label: "🍵 Tea", query: "tea house" },
-    { label: "🧋 Boba", query: "bubble tea boba" },
+    { label: "☕ Coffee", query: "coffee shop" },
+    { label: "🧃 Juice Bar", query: "juice bar" },
+    { label: "🍵 Karak & Tea", query: "karak tea" },
+    { label: "🧋 Boba", query: "bubble tea" },
+    { label: "🍨 Dessert", query: "dessert" },
   ]},
   { label: "🏃 Sports", vibes: [
     { label: "🎾 Padel", query: "padel court" },
-    { label: "⚽ Football", query: "football pitch 5-a-side" },
+    { label: "⚽ Football", query: "football pitch" },
     { label: "🏊 Pool", query: "swimming pool" },
-    { label: "🏋️ Gym", query: "gym fitness center" },
+    { label: "🏋️ Gym", query: "gym" },
     { label: "🧘 Yoga", query: "yoga studio" },
     { label: "🥊 Boxing", query: "boxing gym" },
     { label: "🏓 Ping Pong", query: "table tennis" },
-    { label: "🧗 Climbing", query: "climbing bouldering" },
-    { label: "🎳 Bowling", query: "bowling alley" },
+    { label: "🧗 Climbing", query: "bouldering" },
+    { label: "🎳 Bowling", query: "bowling" },
     { label: "🏌️ Golf", query: "golf driving range" },
   ]},
   { label: "🎉 Activities", vibes: [
-    { label: "🎮 Gaming", query: "gaming cafe arcade" },
+    { label: "🎮 Gaming", query: "gaming lounge" },
     { label: "🎬 Cinema", query: "cinema" },
-    { label: "🎨 Art", query: "art gallery museum" },
+    { label: "🎨 Art", query: "art gallery" },
     { label: "🎤 Karaoke", query: "karaoke" },
     { label: "🎲 Board Games", query: "board game cafe" },
-    { label: "🎯 Archery", query: "archery range" },
-    { label: "🛍️ Shopping", query: "shopping mall" },
-    { label: "🧖 Spa", query: "spa massage" },
+    { label: "🎯 Archery", query: "archery" },
+    { label: "🛍️ Shopping", query: "mall" },
+    { label: "🧖 Spa", query: "spa" },
     { label: "🌳 Park", query: "park" },
     { label: "🎡 Fun Park", query: "amusement park" },
   ]},
 ];
 
-const PRICE_MAP = { 0: "Free", 1: "$", 2: "$$", 3: "$$$", 4: "$$$$" };
 const ORANGE = "#ff6b35";
 
 function chip(active) {
@@ -91,36 +91,6 @@ function Label({ children }) {
   );
 }
 
-function PlaceCard({ place, index }) {
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    const t = setTimeout(() => setVisible(true), index * 90);
-    return () => clearTimeout(t);
-  }, [index]);
-
-  const open = place.opening_hours ? place.opening_hours.open_now : null;
-  const mapsUrl = "https://www.google.com/maps/search/?api=1&query=" +
-    encodeURIComponent((place.name || "") + " " + (place.vicinity || ""));
-
-  return (
-    <div onClick={() => window.open(mapsUrl, "_blank")} style={{
-      opacity: visible ? 1 : 0, transform: visible ? "none" : "translateY(20px)",
-      transition: "all 0.4s ease", background: "rgba(255,255,255,0.04)",
-      border: "1px solid rgba(255,255,255,0.08)", borderRadius: "16px",
-      padding: "18px 20px", cursor: "pointer",
-    }}>
-      <div style={{ fontFamily: "'Syne',sans-serif", fontSize: "16px", fontWeight: 700 }}>{place.name}</div>
-      <div style={{ fontSize: "13px", color: "rgba(255,255,255,0.4)", margin: "3px 0 10px" }}>{place.vicinity}</div>
-      <div style={{ display: "flex", gap: "8px", fontSize: "13px", flexWrap: "wrap" }}>
-        <span style={{ color: "#f7c59f", fontWeight: 600 }}>{place.rating ? place.rating + " ★" : "No rating"}</span>
-        <span style={{ color: "rgba(255,255,255,0.4)" }}>· {PRICE_MAP[place.price_level] || "—"}</span>
-        {open != null && <span style={{ color: open ? "#6fefb0" : "#ff7070" }}>· {open ? "Open now" : "Closed"}</span>}
-        <span style={{ marginLeft: "auto", color: "rgba(255,255,255,0.3)" }}>Maps →</span>
-      </div>
-    </div>
-  );
-}
-
 export default function Page() {
   const [vibe, setVibe] = useState("");
   const [customVibe, setCustomVibe] = useState("");
@@ -128,42 +98,19 @@ export default function Page() {
   const [budget, setBudget] = useState(null);
   const [locationMode, setLocationMode] = useState(null);
   const [city, setCity] = useState("");
-  const [places, setPlaces] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [searched, setSearched] = useState(false);
+  const [lastSearch, setLastSearch] = useState("");
 
   const activeVibe = customVibe.trim() || vibe;
   const canSearch = activeVibe && budget &&
     (locationMode === "auto" || (locationMode === "manual" && city.trim()));
 
-  async function findPlaces() {
-    if (!canSearch || loading) return;
-    setLoading(true); setError(""); setPlaces([]); setSearched(true);
-    try {
-      let locationStr = city.trim() || "Riyadh";
-      if (locationMode === "auto") {
-        await new Promise((resolve) => {
-          if (!navigator.geolocation) return resolve();
-          navigator.geolocation.getCurrentPosition(
-            (pos) => { locationStr = "near " + pos.coords.latitude.toFixed(3) + ", " + pos.coords.longitude.toFixed(3); resolve(); },
-            () => resolve(), { timeout: 5000 }
-          );
-        });
-      }
-      const res = await fetch("/api/places", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ vibe: activeVibe, budget: budget.value, location: locationStr }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Something went wrong");
-      setPlaces(data.places);
-    } catch (e) {
-      setError("Couldn't find spots — " + e.message);
-    } finally {
-      setLoading(false);
-    }
+  function findPlaces() {
+    if (!canSearch) return;
+    const where = locationMode === "auto" ? "near me" : "in " + city.trim();
+    const query = budget.word + " " + activeVibe + " " + where;
+    setLastSearch(query);
+    const url = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(query);
+    window.open(url, "_blank");
   }
 
   return (
@@ -172,7 +119,6 @@ export default function Page() {
         * { box-sizing: border-box; margin: 0; padding: 0; }
         button, input { font-family: inherit; }
         input:focus { outline: none; border-color: rgba(255,107,53,0.55) !important; }
-        @keyframes spin { to { transform: rotate(360deg); } }
       `}</style>
       <div style={{ maxWidth: "460px", margin: "0 auto", padding: "52px 20px 80px" }}>
 
@@ -199,7 +145,7 @@ export default function Page() {
                 onClick={() => { setVibe(v.query); setCustomVibe(""); }}>{v.label}</button>
             ))}
           </div>
-          <input style={inputStyle} value={customVibe} placeholder='or describe it yourself… "cozy ramen spot"'
+          <input style={inputStyle} value={customVibe} placeholder='or type it yourself… "shawarma"'
             onChange={(e) => { setCustomVibe(e.target.value); setVibe(""); }} />
         </div>
 
@@ -219,42 +165,28 @@ export default function Page() {
         <div style={{ marginBottom: "32px" }}>
           <Label>03 — where are you?</Label>
           <div style={{ display: "flex", gap: "10px", marginBottom: "12px" }}>
-            {[{ id: "auto", label: "📍 Use my location" }, { id: "manual", label: "🌆 Enter a city" }].map((opt) => (
+            {[{ id: "auto", label: "📍 Near me" }, { id: "manual", label: "🌆 Enter a city" }].map((opt) => (
               <button key={opt.id} style={{ ...box(locationMode === opt.id), flex: 1, textAlign: "center", fontSize: "13px" }}
                 onClick={() => setLocationMode(opt.id)}>{opt.label}</button>
             ))}
           </div>
           {locationMode === "manual" && (
-            <input style={inputStyle} value={city} placeholder="e.g. Riyadh, Dubai…" onChange={(e) => setCity(e.target.value)} />
+            <input style={inputStyle} value={city} placeholder="e.g. Riyadh, Jeddah…" onChange={(e) => setCity(e.target.value)} />
           )}
         </div>
 
-        <button onClick={findPlaces} disabled={!canSearch || loading} style={{
+        <button onClick={findPlaces} disabled={!canSearch} style={{
           width: "100%", padding: "18px", border: "none", borderRadius: "16px",
-          fontSize: "16px", fontWeight: 700, cursor: canSearch && !loading ? "pointer" : "not-allowed",
-          background: canSearch && !loading ? "linear-gradient(135deg, #ff6b35, #f7c59f)" : "rgba(255,255,255,0.06)",
-          color: canSearch && !loading ? "#0a0a0f" : "rgba(255,255,255,0.2)",
+          fontSize: "16px", fontWeight: 700, cursor: canSearch ? "pointer" : "not-allowed",
+          background: canSearch ? "linear-gradient(135deg, #ff6b35, #f7c59f)" : "rgba(255,255,255,0.06)",
+          color: canSearch ? "#0a0a0f" : "rgba(255,255,255,0.2)",
         }}>
-          {loading ? "Finding spots…" : "Find my spot →"}
+          Find my spot →
         </button>
 
-        {searched && (
-          <div style={{ marginTop: "36px" }}>
-            {loading && (
-              <div style={{ display: "flex", justifyContent: "center", padding: "40px" }}>
-                <div style={{ width: "36px", height: "36px", borderRadius: "50%",
-                  border: "3px solid rgba(255,107,53,0.15)", borderTop: "3px solid " + ORANGE,
-                  animation: "spin 0.75s linear infinite" }} />
-              </div>
-            )}
-            {error && !loading && (
-              <div style={{ color: "#ff7070", fontSize: "13px", textAlign: "center" }}>{error}</div>
-            )}
-            {!loading && places.length > 0 && (
-              <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-                {places.map((p, i) => <PlaceCard key={i} place={p} index={i} />)}
-              </div>
-            )}
+        {lastSearch && (
+          <div style={{ marginTop: "20px", textAlign: "center", fontSize: "13px", color: "rgba(255,255,255,0.35)" }}>
+            Opened Google Maps for "{lastSearch}"
           </div>
         )}
       </div>
