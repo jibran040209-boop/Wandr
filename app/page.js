@@ -104,6 +104,13 @@ export default function Page() {
   const canSearch = activeVibe && budget &&
     (locationMode === "auto" || (locationMode === "manual" && city.trim()));
 
+  function surpriseMe() {
+    const options = CATEGORIES[activeCat].vibes.filter((v) => v.query !== vibe);
+    const pick = options[Math.floor(Math.random() * options.length)];
+    setVibe(pick.query);
+    setCustomVibe("");
+  }
+
   function findPlaces() {
     if (!canSearch) return;
     const where = locationMode === "auto" ? "near me" : "in " + city.trim();
@@ -145,6 +152,9 @@ export default function Page() {
                 onClick={() => { setVibe(v.query); setCustomVibe(""); }}>{v.label}</button>
             ))}
           </div>
+          <button onClick={surpriseMe} style={{ ...chip(false), width: "100%", marginBottom: "12px", padding: "11px", border: "1px dashed rgba(255,107,53,0.5)", color: ORANGE }}>
+            🎲 Surprise me (tap again to re-roll)
+          </button>
           <input style={inputStyle} value={customVibe} placeholder='or type it yourself… "shawarma"'
             onChange={(e) => { setCustomVibe(e.target.value); setVibe(""); }} />
         </div>
