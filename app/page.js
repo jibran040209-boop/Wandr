@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { track } from "../lib/track";
 
 const BUDGET_RANGES = [
   { label: "Broke", emoji: "🪙", value: "under 50 SAR", word: "cheap" },
@@ -100,6 +101,7 @@ export default function Page() {
   const [city, setCity] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
+  const [vibeSource, setVibeSource] = useState("chip");
 
   const activeVibe = customVibe.trim() || vibe;
   const canSearch = activeVibe && budget &&
@@ -110,6 +112,8 @@ export default function Page() {
     const pick = options[Math.floor(Math.random() * options.length)];
     setVibe(pick.query);
     setCustomVibe("");
+    setVibeSource("surprise");
+    track("surprise_me", { category: CATEGORIES[activeCat].label, vibe: pick.query });
   }
 
   function getPosition() {
@@ -128,6 +132,14 @@ export default function Page() {
     const where = locationMode === "auto" ? "near me" : "in " + city.trim();
     const mapsQuery = budget.word + " " + activeVibe + " " + where;
     const fallbackUrl = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(mapsQuery);
+    const typed = customVibe.trim();
+    track("search", {
+      vibe: typed ? typed.toLowerCase().slice(0, 40) : vibe,
+      vibe_source: typed ? "typed" : vibeSource,
+      category: CATEGORIES[activeCat].label,
+      budget: budget.label,
+      location: locationMode === "auto" ? "near_me" : "city",
+    });
     setLoading(true);
     setResult(null);
     try {
@@ -187,13 +199,13 @@ export default function Page() {
           <div style={{ display: "flex", gap: "8px", marginBottom: "14px", overflowX: "auto" }}>
             {CATEGORIES.map((cat, i) => (
               <button key={cat.label} style={chip(activeCat === i)}
-                onClick={() => { setActiveCat(i); setVibe(""); setCustomVibe(""); }}>{cat.label}</button>
+                onClick={() => { setActiveCat(i); setVibe(""); setCustomVibe(""); track("category", { category: cat.label }); }}>{cat.label}</button>
             ))}
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginBottom: "12px" }}>
             {CATEGORIES[activeCat].vibes.map((v) => (
               <button key={v.label} style={chip(vibe === v.query && !customVibe.trim())}
-                onClick={() => { setVibe(v.query); setCustomVibe(""); }}>{v.label}</button>
+                onClick={() => { setVibe(v.query); setCustomVibe(""); setVibeSource("chip"); track("vibe_chip", { category: CATEGORIES[activeCat].label, vibe: v.query }); }}>{v.label}</button>
             ))}
           </div>
           <button onClick={surpriseMe} style={{ ...chip(false), width: "100%", marginBottom: "12px", padding: "11px", border: "1px dashed rgba(255,107,53,0.5)", color: ORANGE }}>
@@ -207,7 +219,7 @@ export default function Page() {
           <Label>02 — what's your budget?</Label>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
             {BUDGET_RANGES.map((b) => (
-              <button key={b.label} style={box(budget && budget.label === b.label)} onClick={() => setBudget(b)}>
+              <button key={b.label} style={box(budget && budget.label === b.label)} onClick={() => { setBudget(b); track("budget", { budget: b.label }); }}>
                 <div style={{ fontSize: "22px" }}>{b.emoji}</div>
                 <div style={{ fontWeight: 700, fontSize: "14px", marginTop: "4px" }}>{b.label}</div>
                 <div style={{ fontSize: "12px", color: "rgba(255,255,255,0.3)" }}>{b.value}</div>
@@ -221,7 +233,7 @@ export default function Page() {
           <div style={{ display: "flex", gap: "10px", marginBottom: "12px" }}>
             {[{ id: "auto", label: "📍 Near me" }, { id: "manual", label: "🌆 Enter a city" }].map((opt) => (
               <button key={opt.id} style={{ ...box(locationMode === opt.id), flex: 1, textAlign: "center", fontSize: "13px" }}
-                onClick={() => setLocationMode(opt.id)}>{opt.label}</button>
+                onClick={() => { setLocationMode(opt.id); track("location_mode", { mode: opt.id }); }}>{opt.label}</button>
             ))}
           </div>
           {locationMode === "manual" && (
