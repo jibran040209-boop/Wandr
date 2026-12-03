@@ -1,3 +1,9 @@
+import Script from "next/script";
+import { Analytics } from "@vercel/analytics/next";
+
+const UMAMI_ID = process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID;
+const UMAMI_SRC = process.env.NEXT_PUBLIC_UMAMI_SRC || "https://cloud.umami.is/script.js";
+
 export const metadata = {
   title: "Wandr — find your spot",
   description: "Tell us the vibe, we'll find the place.",
@@ -12,7 +18,11 @@ export default function RootLayout({ children }) {
         <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </head>
-      <body style={{ margin: 0, background: "#0a0a0f" }}>{children}</body>
+      <body style={{ margin: 0, background: "#0a0a0f" }}>
+        {children}
+        <Analytics />
+        {UMAMI_ID && <Script src={UMAMI_SRC} data-website-id={UMAMI_ID} strategy="afterInteractive" />}
+      </body>
     </html>
   );
 }
