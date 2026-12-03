@@ -1,7 +1,8 @@
 import Script from "next/script";
 import { Analytics } from "@vercel/analytics/next";
 
-const UMAMI_ID = process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID;
+// Umami website IDs are public (they appear in the page source), so a default here is fine.
+const UMAMI_ID = process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID || "4b5a0891-f9d3-466a-bdb8-377a58b2d19f";
 const UMAMI_SRC = process.env.NEXT_PUBLIC_UMAMI_SRC || "https://cloud.umami.is/script.js";
 
 export const metadata = {
