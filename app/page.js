@@ -100,7 +100,8 @@ export default function Page() {
   const [budget, setBudget] = useState(null);
   const [locationMode, setLocationMode] = useState(null);
   const [city, setCity] = useState("");
-  const [lastSearch, setLastSearch] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState(null);
   const [vibeSource, setVibeSource] = useState("chip");
 
   const activeVibe = customVibe.trim() || vibe;
@@ -116,21 +117,64 @@ export default function Page() {
     track("surprise_me", { category: CATEGORIES[activeCat].label, vibe: pick.query });
   }
 
-  function findPlaces() {
-    if (!canSearch) return;
+  function getPosition() {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) return reject(new Error("no_geo"));
+      navigator.geolocation.getCurrentPosition(
+        (p) => resolve({ latitude: p.coords.latitude, longitude: p.coords.longitude }),
+        () => reject(new Error("geo_denied")),
+        { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+      );
+    });
+  }
+
+  async function findPlaces() {
+    if (!canSearch || loading) return;
     const where = locationMode === "auto" ? "near me" : "in " + city.trim();
-    const query = budget.word + " " + activeVibe + " " + where;
-    setLastSearch(query);
+    const mapsQuery = budget.word + " " + activeVibe + " " + where;
+    const fallbackUrl = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(mapsQuery);
     const typed = customVibe.trim();
-    track("open_maps", {
+    track("search", {
       vibe: typed ? typed.toLowerCase().slice(0, 40) : vibe,
       vibe_source: typed ? "typed" : vibeSource,
       category: CATEGORIES[activeCat].label,
       budget: budget.label,
       location: locationMode === "auto" ? "near_me" : "city",
     });
-    const url = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(query);
-    window.open(url, "_blank");
+    setLoading(true);
+    setResult(null);
+    try {
+      let origin = null;
+      if (locationMode === "auto") {
+        try { origin = await getPosition(); }
+        catch (_) {
+          setResult({ error: "We couldn't get your location. Allow location for this site, or pick \"Enter a city\".", fallbackUrl });
+          return;
+        }
+      }
+      const res = await fetch("/api/picks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ vibe: activeVibe, budget: budget.label, origin, city: city.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = data.error === "not_configured" ? null
+          : data.error === "slow_down" ? "Easy there, too many searches. Try again in a bit."
+          : "Couldn't load picks right now.";
+        setResult({ error: msg, fallbackUrl });
+        return;
+      }
+      if (!data.picks || data.picks.length === 0) {
+        setResult({ error: "Nothing matched that. Try another vibe or a bigger area.", fallbackUrl });
+        return;
+      }
+      setResult({ picks: data.picks, fallbackUrl, usedLocation: data.usedLocation });
+    } catch (_) {
+      setResult({ error: "Couldn't load picks right now.", fallbackUrl });
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -198,21 +242,87 @@ export default function Page() {
           )}
         </div>
 
-        <button onClick={findPlaces} disabled={!canSearch} style={{
+        <button onClick={findPlaces} disabled={!canSearch || loading} style={{
           width: "100%", padding: "18px", border: "none", borderRadius: "16px",
-          fontSize: "16px", fontWeight: 700, cursor: canSearch ? "pointer" : "not-allowed",
+          fontSize: "16px", fontWeight: 700, cursor: canSearch && !loading ? "pointer" : "not-allowed",
           background: canSearch ? "linear-gradient(135deg, #ff6b35, #f7c59f)" : "rgba(255,255,255,0.06)",
-          color: canSearch ? "#0a0a0f" : "rgba(255,255,255,0.2)",
+          color: canSearch ? "#0a0a0f" : "rgba(255,255,255,0.2)", opacity: loading ? 0.7 : 1,
         }}>
-          Find my spot →
+          {loading ? "Picking your spot…" : "Find my spot →"}
         </button>
 
-        {lastSearch && (
-          <div style={{ marginTop: "20px", textAlign: "center", fontSize: "13px", color: "rgba(255,255,255,0.35)" }}>
-            Opened Google Maps for "{lastSearch}"
-          </div>
-        )}
+        {result && <Results result={result} />}
       </div>
+    </div>
+  );
+}
+
+function Results({ result }) {
+  const [skip, setSkip] = useState(0);
+  const mapsLink = (
+    <a href={result.fallbackUrl} target="_blank" rel="noreferrer"
+      style={{ color: "rgba(255,255,255,0.45)", fontSize: "13px" }}>
+      Search Google Maps instead
+    </a>
+  );
+
+  if (!result.picks) {
+    return (
+      <div style={{ marginTop: "22px", textAlign: "center" }}>
+        {result.error && <div style={{ color: "rgba(255,255,255,0.6)", fontSize: "14px", marginBottom: "12px" }}>{result.error}</div>}
+        <a href={result.fallbackUrl} target="_blank" rel="noreferrer" style={{
+          display: "inline-block", padding: "12px 18px", borderRadius: "12px",
+          border: "1px solid rgba(255,107,53,0.5)", color: ORANGE, textDecoration: "none", fontSize: "14px", fontWeight: 600,
+        }}>Open in Google Maps →</a>
+      </div>
+    );
+  }
+
+  const order = result.picks.slice(skip).concat(result.picks.slice(0, skip));
+  const [top, ...backups] = order;
+  return (
+    <div style={{ marginTop: "26px" }}>
+      <Label>your pick</Label>
+      <div style={{ background: "rgba(255,107,53,0.1)", border: "1px solid rgba(255,107,53,0.45)", borderRadius: "18px", padding: "18px" }}>
+        <div style={{ fontFamily: "'Syne',sans-serif", fontSize: "22px", fontWeight: 800 }}>{top.name}</div>
+        {top.address && <div style={{ color: "rgba(255,255,255,0.4)", fontSize: "13px", marginTop: "2px" }}>{top.address}</div>}
+        <div style={{ fontSize: "14px", marginTop: "12px", lineHeight: 1.5, color: "rgba(255,255,255,0.85)" }}>
+          <span style={{ color: ORANGE, fontWeight: 600 }}>Why: </span>{top.reason}
+        </div>
+        <div style={{ display: "flex", gap: "10px", marginTop: "16px" }}>
+          <a href={top.mapsUrl} target="_blank" rel="noreferrer" style={{
+            flex: 1, textAlign: "center", padding: "13px", borderRadius: "12px", fontWeight: 700, fontSize: "14px",
+            background: "linear-gradient(135deg, #ff6b35, #f7c59f)", color: "#0a0a0f", textDecoration: "none",
+          }}>Take me there →</a>
+          {result.picks.length > 1 && (
+            <button onClick={() => setSkip((skip + 1) % result.picks.length)} style={{ ...chip(false), borderRadius: "12px", padding: "13px 14px" }}>
+              Not feeling it
+            </button>
+          )}
+        </div>
+      </div>
+
+      {backups.length > 0 && (
+        <div style={{ marginTop: "18px" }}>
+          <div style={{ fontSize: "12px", color: "rgba(255,255,255,0.35)", marginBottom: "8px" }}>Backups</div>
+          {backups.map((b) => (
+            <a key={b.id} href={b.mapsUrl} target="_blank" rel="noreferrer" style={{
+              display: "block", textDecoration: "none", color: "#fff", marginBottom: "8px",
+              background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "14px", padding: "12px 14px",
+            }}>
+              <div style={{ fontWeight: 700, fontSize: "14px" }}>{b.name}</div>
+              <div style={{ fontSize: "12px", color: "rgba(255,255,255,0.45)", marginTop: "3px", lineHeight: 1.45 }}>{b.reason}</div>
+            </a>
+          ))}
+        </div>
+      )}
+
+      {!result.usedLocation && (
+        <div style={{ fontSize: "12px", color: "rgba(255,255,255,0.3)", marginTop: "10px" }}>
+          Distance isn't counted when you type a city. Use "Near me" for that.
+        </div>
+      )}
+      <div style={{ textAlign: "center", marginTop: "16px" }}>{mapsLink}</div>
     </div>
   );
 }
