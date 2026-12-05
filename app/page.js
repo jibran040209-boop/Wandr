@@ -12,7 +12,8 @@ const BUDGET_RANGES = [
 const CATEGORIES = [
   { label: "🍽️ Food", vibes: [
     { label: "🍕 Pizza", query: "pizza" },
-    { label: "🍣 Sushi", query: "sushi" },
+    { label: "🍗 Broasted", query: "broasted chicken" },
+    { label: "🌯 Shawarma", query: "shawarma" },
     { label: "🍔 Burgers", query: "burgers" },
     { label: "🌮 Tacos", query: "tacos" },
     { label: "🍜 Ramen", query: "ramen" },
